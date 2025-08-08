@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anfitrión - Flechas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            font-weight: 300;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .current-arrow-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            margin: 30px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .current-arrow-label {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+
+        .current-arrow {
+            font-size: 8em;
+            margin: 20px 0;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .history-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .history-label {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+
+        .history-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            min-height: 100px;
+            align-items: center;
+        }
+
+        .history-arrow {
+            font-size: 2em;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .history-arrow:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .no-arrows {
+            font-size: 1.2em;
+            opacity: 0.7;
+            font-style: italic;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .link-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .link-section a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .link-section a:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .arrow-map {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pantalla Anfitriona</h1>
+        
+        <div class="current-arrow-section">
+            <div class="current-arrow-label">Última flecha seleccionada:</div>
+            <div id="current-arrow" class="current-arrow">⬆️</div>
+        </div>
+
+        <div class="history-section">
+            <div class="history-label">Historial completo:</div>
+            <div id="history-container" class="history-container">
+                <div class="no-arrows">No hay flechas seleccionadas aún</div>
+            </div>
+        </div>
+
+        <div id="status" class="status">
+            Conectando...
+        </div>
+
+        <div class="link-section">
+            <a href="/usuario" target="_blank">Abrir página de usuario</a>
+        </div>
+    </div>
+
+    <script>
+        const arrowMap = {
+            'up': '⬆️',
+            'down': '⬇️',
+            'left': '⬅️',
+            'right': '➡️'
+        };
+
+        let lastArrow = null;
+        let lastHistory = [];
+
+        function updateDisplay() {
+            fetch('/get_arrow')
+                .then(response => response.json())
+                .then(data => {
+                    const currentArrowDiv = document.getElementById('current-arrow');
+                    const historyContainer = document.getElementById('history-container');
+                    const statusDiv = document.getElementById('status');
+
+                    // Actualizar flecha actual
+                    if (data.arrow) {
+                        currentArrowDiv.textContent = arrowMap[data.arrow] || '❓';
+                        lastArrow = data.arrow;
+                    }
+
+                    // Actualizar historial
+                    if (data.historial && data.historial.length > 0) {
+                        if (JSON.stringify(data.historial) !== JSON.stringify(lastHistory)) {
+                            historyContainer.innerHTML = '';
+                            data.historial.forEach(arrow => {
+                                const arrowDiv = document.createElement('div');
+                                arrowDiv.className = 'history-arrow';
+                                arrowDiv.textContent = arrowMap[arrow] || '❓';
+                                arrowDiv.title = `Flecha: ${arrow}`;
+                                historyContainer.appendChild(arrowDiv);
+                            });
+                            lastHistory = [...data.historial];
+                        }
+                    } else {
+                        historyContainer.innerHTML = '<div class="no-arrows">No hay flechas seleccionadas aún</div>';
+                    }
+
+                    statusDiv.textContent = `Última actualización: ${new Date().toLocaleTimeString()}`;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('status').textContent = 'Error de conexión';
+                });
+        }
+
+        // Actualizar inmediatamente y luego cada segundo
+        updateDisplay();
+        setInterval(updateDisplay, 1000);
+    </script>
+</body>
+</html>
